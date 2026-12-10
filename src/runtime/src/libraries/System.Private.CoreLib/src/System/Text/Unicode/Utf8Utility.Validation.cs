@@ -9,6 +9,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.Arm;
 using System.Runtime.Intrinsics.X86;
+using System.Runtime.Intrinsics.LoongArch;
 #endif
 
 namespace System.Text.Unicode
@@ -157,6 +158,15 @@ namespace System.Text.Unicode
                                         goto LoopTerminatedEarlyDueToNonAsciiData;
                                     }
                                 }
+                                else if (Lsx.IsSupported)
+                                {
+                                    uint mask = Lsx.CompareLessThanZero(Lsx.LoadVector128(pInputBuffer, 0)).AsUInt32().ToScalar();
+                                    if (mask != 0)
+                                    {
+                                        trailingZeroCount = (nuint)BitOperations.TrailingZeroCount(mask);
+                                        goto LoopTerminatedEarlyDueToNonAsciiData;
+                                    }
+                                }
                                 else
 #endif
                                 {
@@ -179,9 +189,9 @@ namespace System.Text.Unicode
 
 #if NET
                     LoopTerminatedEarlyDueToNonAsciiData:
-                        // x86 can only be little endian, while ARM can be big or little endian
+                        // x86 and LoongArch64 can only be little endian, while ARM can be big or little endian
                         // so if we reached this label we need to check both combinations are supported
-                        Debug.Assert((AdvSimd.Arm64.IsSupported && BitConverter.IsLittleEndian) || Sse2.IsSupported);
+                        Debug.Assert((AdvSimd.Arm64.IsSupported && BitConverter.IsLittleEndian) || Sse2.IsSupported || Lsx.IsSupported);
 
 
                         // The 'mask' value will have a 0 bit for each ASCII byte we saw and a 1 bit

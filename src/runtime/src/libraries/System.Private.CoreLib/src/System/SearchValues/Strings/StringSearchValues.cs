@@ -8,6 +8,7 @@ using System.Globalization;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.Arm;
 using System.Runtime.Intrinsics.X86;
+using System.Runtime.Intrinsics.LoongArch;
 using System.Text;
 using static System.Buffers.StringSearchValuesHelper;
 
@@ -127,7 +128,7 @@ namespace System.Buffers
                 return CreateForSingleValue(values[0], uniqueValues, ignoreCase, allAscii, asciiLettersOnly);
             }
 
-            if ((Ssse3.IsSupported || AdvSimd.Arm64.IsSupported) &&
+            if ((Ssse3.IsSupported || AdvSimd.Arm64.IsSupported || Lsx.IsSupported) &&
                 TryGetTeddyAcceleratedValues(values, uniqueValues, ignoreCase, allAscii, asciiLettersOnly, nonAsciiAffectedByCaseConversion, minLength) is { } searchValues)
             {
                 return searchValues;
@@ -455,11 +456,11 @@ namespace System.Buffers
 
             return new SingleStringSearchValuesThreeChars<TValueLength, TCaseSensitivity>(uniqueValues, value, ch2Offset, ch3Offset);
 
-            // Unlike with PackedSpanHelpers (Sse2 only), we are also using this approach on ARM64.
-            // We use PackUnsignedSaturate on X86 and UnzipEven on ARM, so the set of allowed characters differs slightly (we can't use it for \0 and \xFF on X86).
+            // Unlike with PackedSpanHelpers (Sse2 only), we are also using this approach on ARM64/LoongArch64.
+            // We use PackUnsignedSaturate on X86 and UnzipEven/VectorEvenElementsJoin on ARM/LoongArch64, so the set of allowed characters differs slightly (we can't use it for \0 and \xFF on X86).
             static bool CanUsePackedImpl(char c) =>
                 PackedSpanHelpers.PackedIndexOfIsSupported ? PackedSpanHelpers.CanUsePackedIndexOf(c) :
-                (AdvSimd.Arm64.IsSupported && c <= byte.MaxValue);
+                ((AdvSimd.Arm64.IsSupported || Lsx.IsSupported) && c <= byte.MaxValue);
         }
 
         private static void AnalyzeValues(

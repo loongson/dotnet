@@ -9,6 +9,7 @@ using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.Arm;
 using System.Runtime.Intrinsics.Wasm;
 using System.Runtime.Intrinsics.X86;
+using System.Runtime.Intrinsics.LoongArch;
 
 namespace System.Buffers
 {
@@ -206,7 +207,7 @@ namespace System.Buffers
                     return false;
                 }
 
-                if (Sse41.IsSupported || AdvSimd.Arm64.IsSupported)
+                if (Sse41.IsSupported || AdvSimd.Arm64.IsSupported || Lsx.IsSupported)
                 {
                     // If the probabilistic map is vectorized, we prefer it.
                     return true;

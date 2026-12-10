@@ -7,6 +7,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.Arm;
+using System.Runtime.Intrinsics.LoongArch;
 using System.Text;
 
 namespace System.Buffers
@@ -274,11 +275,11 @@ namespace System.Buffers
 
                     ref byte matchByteStart = ref Unsafe.As<char, byte>(ref matchStart);
 
-                    if (AdvSimd.IsSupported)
+                    if (AdvSimd.IsSupported || Lsx.IsSupported)
                     {
                         // See comments on SingleStringSearchValuesPackedThreeChars.CanSkipAnchorMatchVerification.
-                        // When running on Arm64, this helper is also used to confirm vectorized anchor matches.
-                        // We do so because we're using UnzipEven when packing inputs, which may produce false positive anchor matches.
+                        // When running on Arm64/LoongArch64, this helper is also used to confirm vectorized anchor matches.
+                        // We do so because we're using UnzipEven/VectorEvenElementsJoin when packing inputs, which may produce false positive anchor matches.
                         // When called from SingleStringSearchValuesThreeChars (non-packed), we could skip to the else branch instead.
                         Debug.Assert(matchStart == state.Value[0] || (matchStart & 0xFF) == state.Value[0]);
 
@@ -343,11 +344,11 @@ namespace System.Buffers
                     const uint CaseMask = ~0x200020u;
                     ref byte matchByteStart = ref Unsafe.As<char, byte>(ref matchStart);
 
-                    if (AdvSimd.IsSupported)
+                    if (AdvSimd.IsSupported || Lsx.IsSupported)
                     {
                         // See comments on SingleStringSearchValuesPackedThreeChars.CanSkipAnchorMatchVerification.
-                        // When running on Arm64, this helper is also used to confirm vectorized anchor matches.
-                        // We do so because we're using UnzipEven when packing inputs, which may produce false positive anchor matches.
+                        // When running on Arm64/LoongArch64, this helper is also used to confirm vectorized anchor matches.
+                        // We do so because we're using UnzipEven/VectorEvenElementsJoin when packing inputs, which may produce false positive anchor matches.
                         // When called from SingleStringSearchValuesThreeChars (non-packed), we could skip to the else branch instead.
                         Debug.Assert(TransformInput((char)(matchStart & 0xFF)) == state.Value[0]);
 
